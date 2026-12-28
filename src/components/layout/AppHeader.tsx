@@ -7,12 +7,14 @@ import { cn } from "@/lib/cn";
 
 const NAV = [
   { href: "/", label: "Calendar" },
+  { href: "/upcoming", label: "Upcoming" },
   { href: "/stats", label: "Stats" },
   { href: "/profiles", label: "Profiles" },
 ];
 
 export function AppHeader() {
   const pathname = usePathname();
+  if (pathname === "/login") return null;
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-ink bg-surface">
@@ -31,7 +33,7 @@ export function AppHeader() {
                 key={href}
                 href={href}
                 className={cn(
-                  "-ml-[2px] border-2 border-ink px-2.5 py-1.5 text-sm font-semibold sm:px-3",
+                  "-ml-[2px] border-2 border-ink px-2 py-1.5 text-xs font-semibold sm:px-3 sm:text-sm",
                   active ? "bg-ink text-surface" : "bg-surface hover:bg-surface-muted",
                 )}
               >

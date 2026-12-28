@@ -7,6 +7,7 @@ import { Legend } from "@/components/dashboard/Legend";
 import { MonthNav } from "@/components/dashboard/MonthNav";
 import { ALL_PROFILES, ProfileFilter } from "@/components/dashboard/ProfileFilter";
 import { SummaryBar } from "@/components/dashboard/SummaryBar";
+import { UpcomingBanner } from "@/components/dashboard/UpcomingBanner";
 import { Box } from "@/components/ui/Box";
 import { ButtonLink } from "@/components/ui/Button";
 import { ErrorToast } from "@/components/ui/ErrorToast";
@@ -108,6 +109,7 @@ export function Dashboard({ ym, profiles, initialCounts }: DashboardProps) {
 
   return (
     <div className="space-y-4">
+      <UpcomingBanner />
       <MonthNav ym={ym} />
       <ProfileFilter profiles={profiles} value={filter} onChange={changeFilter} />
       <SummaryBar totals={monthTotals} caption={`Month totals for ${selectedFilterName}`} />

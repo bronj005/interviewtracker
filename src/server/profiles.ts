@@ -3,7 +3,7 @@ import { nextProfileColor } from "@/lib/colors";
 import { prisma } from "@/lib/db";
 import { metricsFromSums } from "@/lib/metrics";
 import type { CreateProfileInput, UpdateProfileInput } from "@/lib/validation";
-import type { Profile, ProfileWithTotals } from "@/types";
+import type { Profile, ProfileSettings } from "@/types";
 
 const profileSelect = { id: true, name: true, color: true } as const;
 
@@ -11,9 +11,12 @@ export function listProfiles(): Promise<Profile[]> {
   return prisma.profile.findMany({ select: profileSelect, orderBy: { createdAt: "asc" } });
 }
 
-export async function listProfilesWithTotals(): Promise<ProfileWithTotals[]> {
+export async function listProfilesWithTotals(): Promise<ProfileSettings[]> {
   const [profiles, sums] = await Promise.all([
-    listProfiles(),
+    prisma.profile.findMany({
+      select: { ...profileSelect, calendarUrl: true },
+      orderBy: { createdAt: "asc" },
+    }),
     prisma.dailyCount.groupBy({
       by: ["profileId"],
       _sum: { calls: true, round1: true, round2: true, round3: true },
@@ -21,7 +24,11 @@ export async function listProfilesWithTotals(): Promise<ProfileWithTotals[]> {
   ]);
 
   const byId = new Map(sums.map((s) => [s.profileId, s._sum]));
-  return profiles.map((p) => ({ ...p, totals: metricsFromSums(byId.get(p.id)) }));
+  return profiles.map(({ calendarUrl, ...p }) => ({
+    ...p,
+    hasCalendar: calendarUrl !== null,
+    totals: metricsFromSums(byId.get(p.id)),
+  }));
 }
 
 export async function createProfile(input: CreateProfileInput): Promise<Profile> {

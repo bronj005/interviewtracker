@@ -28,6 +28,29 @@ Neon's free tier is far more than this app needs.
 3. Deploy. The `vercel-build` script applies any pending migrations automatically.
    Everyone uses the Vercel URL. On phones, use "Add to Home Screen" for an app-like icon.
 
+## Password lock
+
+Set `APP_PASSWORD` (Vercel → Settings → Environment Variables) to lock the whole site.
+Each device asks for it once and then stays unlocked for about a year. Changing the password
+signs every device out. Without `APP_PASSWORD` the site stays open.
+
+## Upcoming interviews (Google Calendar)
+
+The **Upcoming** page lists every interview from all profiles' calendars: Today, Tomorrow,
+this week, and later, each with a **Join** button. The dashboard shows a "Today · Tomorrow" strip.
+
+One-time setup per Gmail account (on a computer):
+Google Calendar → ⚙️ Settings → your calendar under *Settings for my calendars* →
+*Integrate calendar* → copy **Secret address in iCal format** → paste it on that profile in **Profiles**.
+
+- Links are stored only in the database and never sent to the browser.
+- An event counts as an interview if it has a Meet/Zoom/Teams link or interview words in the
+  title (interview, round, R1–R4, HR, technical, screening…). All-day and cancelled events are skipped.
+- **Hide** removes a personal event for good; "Show all calendar events" + **Show as interview**
+  adds one that wasn't detected.
+- Calendars are re-read at most every 2 minutes (↻ Refresh forces it). Repeating events show only
+  their first occurrence.
+
 ## Scripts
 
 | Script               | What it does                                   |

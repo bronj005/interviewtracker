@@ -1,4 +1,4 @@
-import type { MetricKey, DailyCount, Profile } from "@/types";
+import type { MetricKey, DailyCount, Profile, UpcomingData } from "@/types";
 
 /** Typed browser-side wrapper around the REST API. */
 
@@ -61,4 +61,19 @@ export const api = {
 
   deleteProfile: (id: string) =>
     request<{ ok: true }>(`/api/profiles/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  setCalendar: (profileId: string, url: string | null) =>
+    request<{ hasCalendar: boolean; upcoming: number }>(
+      `/api/profiles/${encodeURIComponent(profileId)}/calendar`,
+      { method: "PUT", body: JSON.stringify({ url }) },
+    ),
+
+  getUpcoming: (refresh = false) =>
+    request<UpcomingData>(`/api/upcoming${refresh ? "?refresh=1" : ""}`),
+
+  setEventOverride: (uid: string, show: boolean | null) =>
+    request<{ ok: true }>("/api/event-overrides", {
+      method: "PUT",
+      body: JSON.stringify({ uid, show }),
+    }),
 };

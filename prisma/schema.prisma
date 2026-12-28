@@ -15,12 +15,14 @@ datasource db {
 
 /// A job-portal profile (e.g. "Prince - React Dev" on Naukri).
 model Profile {
-  id        String       @id @default(cuid())
-  name      String       @unique
-  color     String
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-  counts    DailyCount[]
+  id          String       @id @default(cuid())
+  name        String       @unique
+  color       String
+  /// Secret iCal feed URL of this profile's calendar. Server-only: never sent to the browser.
+  calendarUrl String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  counts      DailyCount[]
 }
 
 /// One row per profile per day holding all counters for that day.
@@ -41,4 +43,12 @@ model DailyCount {
 
   @@unique([profileId, date])
   @@index([date])
+}
+
+/// Manual correction for a calendar event, keyed by the event's iCal UID.
+/// show = false hides it (e.g. a personal event); show = true forces it to count as an interview.
+model EventOverride {
+  uid       String   @id
+  show      Boolean
+  createdAt DateTime @default(now())
 }

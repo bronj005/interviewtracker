@@ -9,12 +9,12 @@ import { api } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
 import { PROFILE_COLORS } from "@/lib/colors";
 import { emptyMetrics, METRICS } from "@/lib/metrics";
-import type { ProfileWithTotals } from "@/types";
+import type { ProfileSettings } from "@/types";
 
 const inputClass =
   "h-10 w-full min-w-0 border-2 border-ink bg-surface px-3 text-sm font-medium outline-none focus:ring-2 focus:ring-ink focus:ring-offset-1 focus:ring-offset-page";
 
-export function ProfileManager({ initialProfiles }: { initialProfiles: ProfileWithTotals[] }) {
+export function ProfileManager({ initialProfiles }: { initialProfiles: ProfileSettings[] }) {
   const router = useRouter();
   const [profiles, setProfiles] = useState(initialProfiles);
   const [newName, setNewName] = useState("");
@@ -28,7 +28,7 @@ export function ProfileManager({ initialProfiles }: { initialProfiles: ProfileWi
     setBusy(true);
     try {
       const profile = await api.createProfile({ name });
-      setProfiles((prev) => [...prev, { ...profile, totals: emptyMetrics() }]);
+      setProfiles((prev) => [...prev, { ...profile, hasCalendar: false, totals: emptyMetrics() }]);
       setNewName("");
       router.refresh();
     } catch (err) {
@@ -50,7 +50,7 @@ export function ProfileManager({ initialProfiles }: { initialProfiles: ProfileWi
     }
   }
 
-  async function handleDelete(profile: ProfileWithTotals) {
+  async function handleDelete(profile: ProfileSettings) {
     const ok = window.confirm(
       `Delete "${profile.name}"?\n\nAll of its daily counts will be permanently removed.`,
     );
@@ -108,9 +108,9 @@ export function ProfileManager({ initialProfiles }: { initialProfiles: ProfileWi
 }
 
 interface ProfileRowProps {
-  profile: ProfileWithTotals;
+  profile: ProfileSettings;
   onUpdate: (id: string, input: { name?: string; color?: string }) => Promise<boolean>;
-  onDelete: (profile: ProfileWithTotals) => void;
+  onDelete: (profile: ProfileSettings) => void;
 }
 
 function ProfileRow({ profile, onUpdate, onDelete }: ProfileRowProps) {
@@ -187,7 +187,121 @@ function ProfileRow({ profile, onUpdate, onDelete }: ProfileRowProps) {
           ))}
         </dl>
         <p className="-mt-2 text-[11px] text-ink-muted">All-time totals</p>
+
+        <CalendarLink profileId={profile.id} initialConnected={profile.hasCalendar} />
       </Box>
     </li>
+  );
+}
+
+const CALENDAR_HELP =
+  "Google Calendar (on a computer) → ⚙️ Settings → click your calendar under “Settings for my calendars” → Integrate calendar → copy “Secret address in iCal format”.";
+
+/** Connects a profile to its Gmail calendar. The saved link is never shown again, only its status. */
+function CalendarLink({ profileId, initialConnected }: { profileId: string; initialConnected: boolean }) {
+  const router = useRouter();
+  const [connected, setConnected] = useState(initialConnected);
+  const [editing, setEditing] = useState(false);
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+
+  async function save(next: string | null) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await api.setCalendar(profileId, next);
+      setConnected(result.hasCalendar);
+      setEditing(false);
+      setUrl("");
+      setMessage(
+        result.hasCalendar
+          ? {
+              tone: "ok",
+              text: `Connected. ${result.upcoming} upcoming event${result.upcoming === 1 ? "" : "s"} found.`,
+            }
+          : { tone: "ok", text: "Calendar disconnected." },
+      );
+      router.refresh();
+    } catch (err) {
+      setMessage({ tone: "error", text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (url.trim() && !busy) void save(url.trim());
+  }
+
+  return (
+    <div className="space-y-2 border-t-2 border-dashed border-ink-soft pt-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-bold">
+          <span aria-hidden="true">📅</span> Calendar
+        </span>
+        {connected && !editing && (
+          <span className="border-2 border-emerald-600 bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+            ✓ Connected
+          </span>
+        )}
+      </div>
+
+      {connected && !editing ? (
+        <div className="flex gap-2">
+          <Button onClick={() => setEditing(true)} disabled={busy} className="h-8 text-xs">
+            Replace link
+          </Button>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            className="h-8 text-xs"
+            onClick={() => window.confirm("Disconnect this calendar?") && void save(null)}
+          >
+            Disconnect
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-1.5">
+          <div className="flex gap-2">
+            <label htmlFor={`cal-${profileId}`} className="sr-only">
+              Secret iCal address
+            </label>
+            <input
+              id={`cal-${profileId}`}
+              type="password"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="Paste secret iCal link (…/basic.ics)"
+              autoComplete="off"
+              spellCheck={false}
+              className={cn(inputClass, "h-9")}
+            />
+            <Button type="submit" variant="primary" disabled={!url.trim() || busy} className="h-9 shrink-0">
+              {busy ? "Checking…" : "Connect"}
+            </Button>
+            {editing && (
+              <Button variant="ghost" onClick={() => setEditing(false)} disabled={busy} className="h-9 shrink-0">
+                Cancel
+              </Button>
+            )}
+          </div>
+          <p className="text-[11px] leading-snug text-ink-muted">{CALENDAR_HELP}</p>
+        </form>
+      )}
+
+      {message && (
+        <p
+          role="status"
+          className={cn(
+            "text-xs font-semibold",
+            message.tone === "ok" ? "text-emerald-700 dark:text-emerald-300" : "text-red-600 dark:text-red-400",
+          )}
+        >
+          {message.text}
+        </p>
+      )}
+    </div>
   );
 }
